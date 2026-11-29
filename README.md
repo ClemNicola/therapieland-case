@@ -8,6 +8,15 @@ Minimal scope and few layers, with production-level security, privacy and testin
 | `api/` | Python 3.14, Django 6.1, Django REST Framework, drf-spectacular (OpenAPI), fhir.resources (FHIR R4B), PostgreSQL 18 |
 | `app/` | Vite 8, React 19 + React Compiler, TypeScript, Tailwind CSS 4, TanStack Query, Zod, Orval |
 
+The Claude Code export is in [`therapieland-case.txt`](therapieland-case.txt)
+
+## Scope
+
+**In:** practitioner login, patient CRUD as FHIR R4 (scoped per practitioner), a basic mobile-first
+frontend (list, search, form), tests.
+
+**Out:** signup, password reset, 2FA, audit trail, production deployment.
+
 ## Getting started
 
 Requirements: Docker (with Compose v2) and `make`. Nothing else is needed locally.
@@ -143,6 +152,12 @@ shortcuts). Frontend: Vitest + Testing Library (jsdom).
 
 ### Trade-offs
 
+- **FHIR shapes the API, not the database**: flat columns, FHIR only in `patients/fhir.py`.
+- **One `User` = the practitioner.** No separate table until non-clinical users exist.
+- **No `generalPractitioner` mapping**: it means the patient's GP, not "who follows this patient".
+- **Data minimization**: no BSN, no address; phone and email optional.
+- **Archive, never delete** (WGBO retention).
+- **UUIDv4**, not v7 (v7 leaks the creation time).
 - **Credentials are written in `docker-compose.yml`.** This gives a zero-setup local start. They are
   dev-only values: never reuse them. Any shared or production environment must inject real secrets
   (`DJANGO_SECRET_KEY`, `POSTGRES_PASSWORD`, …) from its environment or a secret manager. To limit
@@ -195,6 +210,12 @@ shortcuts). Frontend: Vitest + Testing Library (jsdom).
 
 - **Audit trail of patient data access**: record who created, read, updated or deleted which patient,
   and when (IDs only, no PHI), append-only and written in the same transaction as the change.
+- **2FA**.
+- **`ETag` / `If-Match`** against concurrent edits.
+- **Frontend**: it's basic on purpose. Next would be a patient detail page, a warning before the
+  session timeout, and Dutch translations.
+- **FHIR review skill** (`fhir.resources` doesn't check value sets).
+- **role-based agents (BMAD)**. Overkill at this project's size.
 
 ## Environment variables (api)
 
